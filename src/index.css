@@ -1,0 +1,25 @@
+
+@import "tailwindcss";
+
+@theme {
+  /* Цвета для темной темы */
+  --color-bg-main: #FDFDFD;
+  --color-bg-dark: #0f172a;
+}
+
+/* Настройки для автоматического переключения */
+:root {
+  --bg-primary: #FDFDFD;
+  --text-primary: #0f172a;
+}
+
+.dark {
+  --bg-primary: #0f172a;
+  --text-primary: #f8fafc;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s, color 0.3s;
+}

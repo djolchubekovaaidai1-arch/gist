@@ -1,44 +1,48 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Sparkles, FileText, ArrowRight, Play } from 'lucide-react';
-import { motion } from 'framer-motion';
-import styles from './Home.module.css'; // Импорт модулей
+import styles from './Home.module.css';
 
 export default function Home() {
   const [url, setUrl] = useState('');
   const navigate = useNavigate();
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
 
   const handleStart = (e) => {
     e.preventDefault();
-    if (url) navigate('/editor', { state: { url } });
+    if (url) {
+      if (isLoggedIn) {
+        // Если вошел — сразу к делу
+        navigate('/editor', { state: { url } });
+      } else {
+        // Если гость — сначала познакомиться
+        navigate('/auth');
+      }
+    }
   };
 
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.logoArea}>
+        <div className={styles.logoArea} onClick={() => navigate(isLoggedIn ? '/dashboard' : '/')}>
           <div className={styles.logoBox}>g</div>
           <span className={styles.logoText}>gist</span>
         </div>
-        <button className={styles.loginBtn}>Войти</button>
+        {isLoggedIn ? (
+          <Link className={styles.loginBtn} to="/dashboard">В кабинет</Link>
+        ) : (
+          <Link className={styles.loginBtn} to="/auth">Войти</Link>
+        )}
       </header>
 
       <main className={styles.hero}>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className={styles.title}>
-            Превращай шум в <span className={styles.accent}>знания</span>
-          </h1>
-          <p className={styles.description}>
-            Вставь ссылку на видео или документ. Gist выделит главное и создаст тесты.
-          </p>
-        </motion.div>
-
+        <h1 className={styles.title}>Превращай шум в <span className={styles.accent}>знания</span></h1>
         <div className={styles.inputWrapper}>
           <form onSubmit={handleStart}>
             <input 
               type="text" 
               className={styles.input}
-              placeholder="Вставь ссылку на YouTube или PDF..."
+              placeholder="Вставь ссылку на YouTube..."
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />

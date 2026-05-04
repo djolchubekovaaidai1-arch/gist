@@ -10,41 +10,56 @@ export default function Editor() {
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   
-  // Получаем ссылку из состояния перехода (с главной страницы)
-  const rawUrl = location.state?.url || "";
+  // 1. Получаем данные (ссылку и заголовок) из навигации
+  const rawUrl = location.state?.url || localStorage.getItem('gist_last_video') || "";
+  const title = location.state?.title || "Новый умный конспект";
 
-  // Функция для очистки ссылки YouTube, чтобы она работала в плеере
-  const getEmbedUrl = (url) => {
-  if (!url) return null;
-  try {
-    let videoId = '';
-    if (url.includes('youtu.be/')) {
-      // Для коротких ссылок типа youtu.be/ID
-      videoId = url.split('youtu.be/')[1].split(/[?#]/)[0];
-    } else if (url.includes('://youtube.com')) {
-      // Для обычных ссылок типа ://youtube.com?v=ID
-      const urlParams = new URLSearchParams(new URL(url).search);
-      videoId = urlParams.get('v');
-    } else if (url.includes('://youtube.com')) {
-      // Если уже вставили embed ссылку
-      videoId = url.split('embed/')[1].split(/[?#]/)[0];
+  // 2. Сохраняем это видео как "последнее открытое" для Дашборда
+  useEffect(() => {
+    if (rawUrl) {
+      localStorage.setItem('gist_last_video', rawUrl);
+      localStorage.setItem('gist_last_title', title);
     }
-    
-    return videoId ? `https://www.://youtube.com${videoId}` : null;
-  } catch (e) {
-    console.error("Ошибка парсинга ссылки:", e);
-    return null;
-  }
-};
+  }, [rawUrl, title]);
 
-
-  const embedUrl = getEmbedUrl(rawUrl);
-
-  // Автосохранение в локальную память (чтобы текст не пропадал)
+  // 3. Загружаем сохраненный текст конспекта при старте
   useEffect(() => {
     const saved = localStorage.getItem('gist_current_note');
     if (saved) setNoteText(saved);
   }, []);
+
+  // Функция для очистки ссылки YouTube
+  const getEmbedUrl = (url) => {
+    if (!url) return null;
+    try {
+      let videoId = '';
+      if (url.includes('youtu.be/')) {
+        videoId = url.split('youtu.be/')[1].split(/[?#]/)[0];
+      } else if (url.includes('://youtube.com')) {
+        const urlParams = new URLSearchParams(new URL(url).search);
+        videoId = urlParams.get('v');
+      } else if (url.includes('://youtube.com')) {
+        videoId = url.split('embed/')[1].split(/[?#]/)[0];
+      }
+      return videoId ? `https://www.://youtube.com${videoId}` : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const embedUrl = getEmbedUrl(rawUrl);
+
+  // --- ЛОГИКА КНОПОК ---
+  const handleSave = () => {
+    const content = document.querySelector(`.${styles.content}`).innerHTML;
+    localStorage.setItem('gist_current_note', content);
+    alert('Конспект успешно сохранен! ✅');
+  };
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    alert('Ссылка скопирована! 🔗');
+  };
 
   const handleInput = (e) => {
     const text = e.currentTarget.innerHTML;
@@ -53,12 +68,10 @@ export default function Editor() {
 
   return (
     <div className={styles.layout}>
-      {/* Наш модульный сайдбар */}
       <Sidebar />
 
       <main className={styles.mainContent}>
-        
-        {/* ЛЕВАЯ ЧАСТЬ: Видеоплеер */}
+        {/* Видеоплеер */}
         <div className={styles.videoSection}>
           {embedUrl ? (
             <iframe
@@ -71,43 +84,35 @@ export default function Editor() {
               allowFullScreen
             ></iframe>
           ) : (
-            <div className="flex flex-col items-center text-slate-500 gap-4">
-              <div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center">
-                <Save size={24} />
-              </div>
-              <p>Видео не найдено. Вернитесь на главную и вставьте ссылку.</p>
+            <div className="text-slate-500 text-center">
+              <p>Видео не найдено. Вставьте ссылку на главной.</p>
             </div>
           )}
         </div>
 
-        {/* ПРАВАЯ ЧАСТЬ: Умный редактор */}
+        {/* Редактор */}
         <div className={styles.editorSection}>
-          
-          {/* Верхняя панель инструментов */}
           <div className={styles.toolbar}>
             <div className={styles.toolGroup}>
-              <button className={styles.iconBtn} title="Сохранить"><Save size={18}/></button>
-              <button className={styles.iconBtn} title="Поделиться"><Share2 size={18}/></button>
-              <button className={styles.iconBtn} title="Перевести"><Languages size={18}/></button>
+              <button className={styles.iconBtn} onClick={handleSave} title="Сохранить">
+                <Save size={18}/>
+              </button>
+              <button className={styles.iconBtn} onClick={handleShare} title="Поделиться">
+                <Share2 size={18}/>
+              </button>
+              <button className={styles.iconBtn} onClick={() => alert('Gist Pro: Перевод скоро!')}>
+                <Languages size={18}/>
+              </button>
             </div>
-            <button 
-              className={styles.aiButton}
-              onClick={() => setIsQuizOpen(true)}
-            >
-              <Sparkles size={16} />
-              Сгенерировать тест
+            
+            <button className={styles.aiButton} onClick={() => setIsQuizOpen(true)}>
+              <Sparkles size={16} /> Сгенерировать тест
             </button>
           </div>
 
-          {/* Область написания конспекта */}
           <article className={styles.article}>
-            <h1 
-              className={styles.title} 
-              contentEditable 
-              suppressContentEditableWarning
-              spellCheck="false"
-            >
-              Новый умный конспект
+            <h1 className={styles.title} contentEditable suppressContentEditableWarning spellCheck="false">
+              {title}
             </h1>
             
             <div 
@@ -116,13 +121,12 @@ export default function Editor() {
               suppressContentEditableWarning
               spellCheck="false"
               onInput={handleInput}
-              dangerouslySetInnerHTML={{ __html: noteText || '<p>Начните записывать мысли здесь...</p>' }}
+              dangerouslySetInnerHTML={{ __html: noteText || '<p>Начните писать здесь...</p>' }}
             />
           </article>
         </div>
       </main>
 
-      {/* Окно теста (A, B, C, D) */}
       <QuizModal isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)} />
     </div>
   );

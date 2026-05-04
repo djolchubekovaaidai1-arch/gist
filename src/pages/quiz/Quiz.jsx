@@ -14,12 +14,25 @@ export default function Quiz() {
   const [current, setCurrent] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
-  const nextCard = () => {
+  const nextCard = (isKnown) => {
     setFlipped(false);
+
+    // Логика: сохраняем результат в память
+    const stats = JSON.parse(localStorage.getItem('gist_stats') || '{"known": 0, "forgot": 0}');
+    if (isKnown) {
+      stats.known += 1;
+    } else {
+      stats.forgot += 1;
+    }
+    localStorage.setItem('gist_stats', JSON.stringify(stats));
+
     setTimeout(() => {
       setCurrent((prev) => (prev + 1) % FLASHCARDS.length);
     }, 150);
   };
+
+  // В кнопках меняем onClick:
+
 
   return (
     <div className={styles.layout}>
@@ -27,7 +40,7 @@ export default function Quiz() {
       <main className={styles.main}>
         <div className={styles.container}>
           <AnimatePresence mode="wait">
-            <motion.div 
+            <motion.div
               key={current}
               initial={{ x: 300, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -49,12 +62,8 @@ export default function Quiz() {
         </div>
 
         <div className={styles.controls}>
-          <button className={`${styles.btn} ${styles.forgot}`} onClick={nextCard}>
-            <X size={32} />
-          </button>
-          <button className={`${styles.btn} ${styles.know}`} onClick={nextCard}>
-            <Check size={32} />
-          </button>
+          <button className={styles.forgot} onClick={() => nextCard(false)}><X size={32} /></button>
+          <button className={styles.know} onClick={() => nextCard(true)}><Check size={32} /></button>
         </div>
       </main>
     </div>

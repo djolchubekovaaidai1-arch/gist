@@ -109,3 +109,17 @@
 .button:hover {
   background-color: #4f46e5;
 }
+.loginBtn {
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+  transition: color 0.2s;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+}
+
+.loginBtn:hover {
+  color: #4f46e5;
+  background-color: #f8fafc;
+}
